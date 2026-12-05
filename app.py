@@ -2,7 +2,7 @@
 
 
 import os
-import sqlite3
+import sqlite
 import csv
 import io
 from datetime import datetime, timedelta
@@ -538,8 +538,7 @@ def logout():
 # START APPLICATION
 # ----------------------------------
 
+setup_database()
+
 if __name__ == "__main__":
-
-    setup_database()
-
     app.run(debug=True)

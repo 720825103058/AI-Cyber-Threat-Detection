@@ -1,323 +1,113 @@
+# AI-Based Cyber Threat Detection & Monitoring System
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+## 1. Project Overview
 
-    <title>Cyber Security Dashboard</title>
+An AI-powered cybersecurity monitoring system designed to detect suspicious activities, monitor unusual login behavior, and generate security alerts.
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+## 2. Abstract
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
+This project is a web-based cybersecurity application that monitors user login activities and identifies suspicious behavior. It uses Python, Flask, SQLite, and Machine Learning techniques to detect unusual activities, repeated failed login attempts, brute-force attacks, and unauthorized access.
 
-<body>
+The system provides a security dashboard, sound notifications, daily security reports, and CSV report downloads.
 
-<div class="dashboard-container">
+## 3. Problem Statement
 
-    <h1>Cyber Threat Monitoring Dashboard</h1>
+Traditional login systems may not effectively identify suspicious activities such as repeated failed login attempts, brute-force attacks, and unusual access patterns. A monitoring system is needed to detect potential threats and generate timely security alerts.
 
-    <div style="text-align:center; margin:25px;">
+## 4. Project Objectives
 
-        <a href="{{ url_for('daily_report') }}"
-           style="background:#087cf0; color:white;
-           padding:14px 25px; text-decoration:none;
-           border-radius:8px; font-weight:bold;
-           display:inline-block;">
+- Develop secure user registration and login.
+- Monitor successful and failed login attempts.
+- Detect brute-force attacks and repeated failures.
+- Identify unusual activities using Machine Learning.
+- Generate security alerts.
+- Provide a security monitoring dashboard.
+- Generate daily reports and CSV downloads.
 
-            View Daily Security Report
-        </a>
+## 5. Proposed System
 
-        <a href="{{ url_for('download_report') }}"
-           style="background:#16834a; color:white;
-           padding:14px 25px; text-decoration:none;
-           border-radius:8px; font-weight:bold;
-           display:inline-block; margin-left:10px;">
+The proposed system monitors login activities and identifies suspicious behavior. It uses Flask for backend processing, SQLite for data storage, and an Isolation Forest model for anomaly detection.
 
-            Download Security Report
-        </a>
+Security alerts are displayed on the dashboard, with sound notifications for new alerts.
 
-    </div>
+## 6. Features
 
-    <h3 class="welcome-text">
-        Welcome, {{ session.username }}
-    </h3>
+- User Registration and Login
+- Secure Password Hashing
+- Failed Login Monitoring
+- Brute Force Attack Detection
+- Excessive Request Detection
+- Unauthorized Access Detection
+- IP Address Logging
+- Machine Learning-Based Anomaly Detection
+- Security Dashboard with Charts
+- Automatic Sound Alerts
+- Daily Security Reports
+- CSV Report Download
 
-    <h2>Security Overview</h2>
+## 7. System Architecture
 
-    <div class="security-overview">
+1. User Interface
+2. Authentication Module
+3. Activity Monitoring Module
+4. Threat Detection Module
+5. Machine Learning Module
+6. Security Alert Module
+7. SQLite Database
+8. Report Generation Module
 
-        <div class="stat-card">
-            <h3>Total Login Attempts</h3>
-            <p>{{ total_logins }}</p>
-        </div>
+## 8. Technologies Used
 
-        <div class="stat-card">
-            <h3>Successful Logins</h3>
-            <p>{{ successful_logins }}</p>
-        </div>
+- Frontend: HTML, CSS, JavaScript
+- Backend: Python, Flask
+- Database: SQLite
+- Machine Learning: Scikit-learn, Isolation Forest
+- Data Processing: NumPy
+- Version Control: Git and GitHub
 
-        <div class="stat-card">
-            <h3>Failed Logins</h3>
-            <p>{{ failed_logins }}</p>
-        </div>
+## 9. Project Structure
 
-        <div class="stat-card">
-            <h3>High Risk Alerts</h3>
-            <p>{{ high_risk_alerts }}</p>
-        </div>
+- `app.py` – Main application
+- `ml_model/` – Machine learning modules
+- `templates/` – HTML templates
+- `static/` – CSS and frontend files
+- `requirements.txt` – Project dependencies
 
-    </div>
+## 10. How to Run
 
-    <hr>
+1. Clone the repository.
+2. Open the project folder in VS Code.
+3. Install dependencies:
 
-    <h2>Login Activity Analytics</h2>
+```bash
+pip install -r requirements.txt
+```
 
-    <div class="chart-container">
-        <canvas id="loginChart"></canvas>
-    </div>
+4. Run the application:
 
-    <h2>Security Risk Analysis</h2>
+```bash
+venv312\Scripts\python.exe app.py
+```
 
-    <div class="chart-container">
-        <canvas id="riskChart"></canvas>
-    </div>
+5. Open the browser:
 
-    <h2>Recent Login Activity</h2>
+`http://127.0.0.1:5000/`
 
-    <table border="1" cellpadding="8" width="100%">
+6. Register and log in to access the dashboard.
 
-        <tr>
-            <th>Username</th>
-            <th>IP Address</th>
-            <th>Login Status</th>
-            <th>Login Time</th>
-        </tr>
+## 11. Future Enhancements
 
-        {% for item in recent_activity %}
+- Email notifications for critical alerts
+- Advanced Machine Learning models
+- Multi-factor authentication
+- IP reputation checking
+- Cloud-based deployment
+- Advanced security analytics
 
-        <tr>
-            <td>{{ item.username }}</td>
-            <td>{{ item.ip_address or 'Unknown' }}</td>
-            <td>{{ item.login_status }}</td>
-            <td>{{ item.login_time }}</td>
-        </tr>
+## 12. Conclusion
 
-        {% else %}
+This project demonstrates how Artificial Intelligence and web technologies can be combined to monitor login activities and detect potential cybersecurity threats. The dashboard, alerts, and reports provide a simple way to monitor suspicious activities.
 
-        <tr>
-            <td colspan="4">No login activity found.</td>
-        </tr>
+## 13. Project Type
 
-        {% endfor %}
-
-    </table>
-
-    <hr>
-
-    <h2>Security Alerts</h2>
-
-    <div style="text-align:center; margin:15px;">
-
-        <button id="soundBtn"
-                style="padding:12px 22px;
-                background:#087cf0; color:white;
-                border:none; border-radius:8px;
-                cursor:pointer; font-weight:bold;">
-
-            Enable Sound Alerts
-
-        </button>
-
-        <p id="soundStatus">Sound alerts are disabled</p>
-
-    </div>
-
-    {% for alert in alerts %}
-
-    <div class="alert-card">
-
-        <h3>{{ alert.alert_type }}</h3>
-
-        <p>Username: {{ alert.username }}</p>
-
-        <p>Risk Level: {{ alert.risk_level }}</p>
-
-        <p>Description: {{ alert.description }}</p>
-
-        <p>Alert Time: {{ alert.alert_time }}</p>
-
-    </div>
-
-    {% else %}
-
-    <p>No security alerts found.</p>
-
-    {% endfor %}
-
-    <hr>
-
-    <a href="{{ url_for('logout') }}">Logout</a>
-
-</div>
-
-<script>
-
-// LOGIN ACTIVITY CHART
-
-const ctx = document.getElementById('loginChart');
-
-new Chart(ctx, {
-    type: 'bar',
-    data: {
-        labels: ['Successful Logins', 'Failed Logins'],
-        datasets: [{
-            label: 'Login Attempts',
-            data: [
-                {{ successful_logins }},
-                {{ failed_logins }}
-            ],
-            backgroundColor: ['#28a745', '#dc3545']
-        }]
-    },
-    options: {
-        responsive: true,
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    stepSize: 1
-                }
-            }
-        }
-    }
-});
-
-// SECURITY RISK CHART
-
-const riskCtx = document.getElementById('riskChart');
-
-new Chart(riskCtx, {
-    type: 'doughnut',
-    data: {
-        labels: [
-            'Successful Logins',
-            'Failed Logins',
-            'High Risk Alerts'
-        ],
-        datasets: [{
-            data: [
-                {{ successful_logins }},
-                {{ failed_logins }},
-                {{ high_risk_alerts }}
-            ],
-            backgroundColor: [
-                '#28a745',
-                '#dc3545',
-                '#ffc107'
-            ],
-            borderWidth: 2
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false
-    }
-});
-
-// SOUND ALERT SYSTEM
-
-let audioContext = null;
-let soundEnabled = false;
-
-let previousAlertCount = {{ alerts|length }};
-
-// Enable sound button
-
-document.getElementById("soundBtn").addEventListener("click", async function() {
-
-    try {
-
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
-
-        if (audioContext.state === "suspended") {
-            await audioContext.resume();
-        }
-
-        soundEnabled = true;
-
-        playAlertSound();
-
-        document.getElementById("soundStatus").innerText =
-            "Sound alerts enabled successfully!";
-
-    } catch (error) {
-
-        document.getElementById("soundStatus").innerText =
-            "Sound error: " + error.message;
-
-    }
-
-});
-
-// Beep sound function
-
-function playAlertSound() {
-
-    if (!audioContext || !soundEnabled) return;
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.frequency.value = 900;
-    gain.gain.value = 0.3;
-
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.5);
-
-}
-
-// Automatic new alert checking
-
-setInterval(async function() {
-
-    try {
-
-        const response = await fetch("/dashboard");
-
-        if (!response.ok) return;
-
-        const html = await response.text();
-
-        const parser = new DOMParser();
-
-        const doc = parser.parseFromString(html, "text/html");
-
-        const newAlertCount =
-            doc.querySelectorAll(".alert-card").length;
-
-        if (newAlertCount > previousAlertCount) {
-
-            playAlertSound();
-
-        }
-
-        previousAlertCount = newAlertCount;
-
-    } catch (error) {
-
-        console.log("Alert checking error:", error);
-
-    }
-
-}, 10000);
-
-</script>
-
-</body>
-</html>
+Academic Mini Project – Cybersecurity and Artificial Intelligence

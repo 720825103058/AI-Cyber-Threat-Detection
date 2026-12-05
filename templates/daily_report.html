@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Daily Security Report</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            background: #101f36;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .report-container {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #39a9ff;
+        }
+
+        .report-card {
+            background: #243b55;
+            padding: 25px;
+            margin: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .report-card h2 {
+            color: #39a9ff;
+        }
+
+        .report-card p {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        a {
+            display: inline-block;
+            background: #087cf0;
+            color: white;
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="report-container">
+
+    <h1>Daily Security Report</h1>
+
+    <div class="report-card">
+        <h2>Total Login Attempts</h2>
+        <p>{{ today_logins }}</p>
+    </div>
+
+    <div class="report-card">
+        <h2>Successful Logins</h2>
+        <p>{{ today_success }}</p>
+    </div>
+
+    <div class="report-card">
+        <h2>Failed Logins</h2>
+        <p>{{ today_failed }}</p>
+    </div>
+
+    <div class="report-card">
+        <h2>High Risk Alerts</h2>
+        <p>{{ today_alerts }}</p>
+    </div>
+
+    <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+</body>
+</html>

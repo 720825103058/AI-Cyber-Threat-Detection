@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cyber Security Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+          <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <h1>Cyber Threat Monitoring Dashboard</h1>
+    <div style="text-align: center; margin: 25px;">
+
+    <a href="{{ url_for('daily_report') }}"
+       style="background: #087cf0; color: white;
+       padding: 14px 25px; text-decoration: none;
+       border-radius: 8px; font-weight: bold;
+       display: inline-block;">
+
+       View Daily Security Report
+
+    </a>
+
+    <a href="{{ url_for('download_report') }}"
+       style="background: #16834a; color: white;
+       padding: 14px 25px; text-decoration: none;
+       border-radius: 8px; font-weight: bold;
+       display: inline-block; margin-left: 10px;">
+
+       Download Security Report
+
+    </a>
+
+</div>
+
+    <h3 class="welcome-text">
+        <div style="text-align: center; margin: 25px;">
+
+    <a href="{{ url_for('daily_report') }}"
+       style="
+       background: #087cf0;
+       color: white;
+       padding: 14px 25px;
+       text-decoration: none;
+       border-radius: 8px;
+       font-weight: bold;
+       display: inline-block;">
+
+       View Daily Security Report
+
+    </a>
+
+</div>
+        Welcome, {{ session.username }}
+    </h3>
+
+    <h2>Security Overview</h2>
+
+    <div class="security-overview">
+
+        <div class="stat-card">
+            <h3>Total Login Attempts</h3>
+            <p>{{ total_logins }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Successful Logins</h3>
+            <p>{{ successful_logins }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Failed Logins</h3>
+            <p>{{ failed_logins }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>High Risk Alerts</h3>
+            <p>{{ high_risk_alerts }}</p>
+        </div>
+
+    </div>
+
+    <hr>
+    <h2>Login Activity Analytics</h2>
+
+<div class="chart-container">
+    <canvas id="loginChart"></canvas>
+</div>
+<h2>Security Risk Analysis</h2>
+
+<div class="chart-container">
+    <canvas id="riskChart"></canvas>
+</div>
+
+    <h2>Recent Login Activity</h2>
+
+    <table border="1" cellpadding="8" width="100%">
+
+        <tr>
+            <th>Username</th>
+            <th>IP Address</th>
+            <th>Login Status</th>
+            <th>Login Time</th>
+        </tr>
+
+        {% for item in recent_activity %}
+
+        <tr>
+            <td>{{ item.username }}</td>
+            <td>{{ item.ip_address or 'Unknown' }}</td>
+            <td>{{ item.login_status }}</td>
+            <td>{{ item.login_time }}</td>
+        </tr>
+
+        {% else %}
+
+        <tr>
+            <td colspan="4">No login activity found.</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+    <hr>
+
+    <h2>Security Alerts</h2>
+
+    {% for alert in alerts %}
+
+    <div class="alert-card">
+
+        <h3>{{ alert.alert_type }}</h3>
+
+        <p>
+            Username: {{ alert.username }}
+        </p>
+
+        <p>
+            Risk Level: {{ alert.risk_level }}
+        </p>
+
+        <p>
+            Description: {{ alert.description }}
+        </p>
+
+        <p>
+            Alert Time: {{ alert.alert_time }}
+        </p>
+
+    </div>
+
+    {% else %}
+
+    <p>No security alerts found.</p>
+
+    {% endfor %}
+
+    <hr>
+
+    <a href="{{ url_for('logout') }}">Logout</a>
+
+</div>
+<script>
+const ctx = document.getElementById('loginChart');
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Successful Logins', 'Failed Logins'],
+        datasets: [{
+            label: 'Login Attempts',
+            data: [
+                {{ successful_logins }},
+                {{ failed_logins }}
+            ],
+            backgroundColor: ['#28a745', '#dc3545']
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+</script>
+<script>
+const riskCtx = document.getElementById('riskChart');
+
+new Chart(riskCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [
+            'Successful Logins',
+            'Failed Logins',
+            'High Risk Alerts'
+        ],
+        datasets: [{
+            data: [
+                {{ successful_logins }},
+                {{ failed_logins }},
+                {{ high_risk_alerts }}
+            ],
+            backgroundColor: [
+                '#28a745',
+                '#dc3545',
+                '#ffc107'
+            ],
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+</script>
+
+</body>
+</html>

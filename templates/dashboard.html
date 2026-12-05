@@ -9,7 +9,8 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
-          <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -17,48 +18,30 @@
 <div class="dashboard-container">
 
     <h1>Cyber Threat Monitoring Dashboard</h1>
-    <div style="text-align: center; margin: 25px;">
 
-    <a href="{{ url_for('daily_report') }}"
-       style="background: #087cf0; color: white;
-       padding: 14px 25px; text-decoration: none;
-       border-radius: 8px; font-weight: bold;
-       display: inline-block;">
+    <div style="text-align:center; margin:25px;">
 
-       View Daily Security Report
+        <a href="{{ url_for('daily_report') }}"
+           style="background:#087cf0; color:white;
+           padding:14px 25px; text-decoration:none;
+           border-radius:8px; font-weight:bold;
+           display:inline-block;">
 
-    </a>
+            View Daily Security Report
+        </a>
 
-    <a href="{{ url_for('download_report') }}"
-       style="background: #16834a; color: white;
-       padding: 14px 25px; text-decoration: none;
-       border-radius: 8px; font-weight: bold;
-       display: inline-block; margin-left: 10px;">
+        <a href="{{ url_for('download_report') }}"
+           style="background:#16834a; color:white;
+           padding:14px 25px; text-decoration:none;
+           border-radius:8px; font-weight:bold;
+           display:inline-block; margin-left:10px;">
 
-       Download Security Report
+            Download Security Report
+        </a>
 
-    </a>
-
-</div>
+    </div>
 
     <h3 class="welcome-text">
-        <div style="text-align: center; margin: 25px;">
-
-    <a href="{{ url_for('daily_report') }}"
-       style="
-       background: #087cf0;
-       color: white;
-       padding: 14px 25px;
-       text-decoration: none;
-       border-radius: 8px;
-       font-weight: bold;
-       display: inline-block;">
-
-       View Daily Security Report
-
-    </a>
-
-</div>
         Welcome, {{ session.username }}
     </h3>
 
@@ -89,16 +72,18 @@
     </div>
 
     <hr>
+
     <h2>Login Activity Analytics</h2>
 
-<div class="chart-container">
-    <canvas id="loginChart"></canvas>
-</div>
-<h2>Security Risk Analysis</h2>
+    <div class="chart-container">
+        <canvas id="loginChart"></canvas>
+    </div>
 
-<div class="chart-container">
-    <canvas id="riskChart"></canvas>
-</div>
+    <h2>Security Risk Analysis</h2>
+
+    <div class="chart-container">
+        <canvas id="riskChart"></canvas>
+    </div>
 
     <h2>Recent Login Activity</h2>
 
@@ -134,27 +119,35 @@
 
     <h2>Security Alerts</h2>
 
+    <div style="text-align:center; margin:15px;">
+
+        <button id="soundBtn"
+                style="padding:12px 22px;
+                background:#087cf0; color:white;
+                border:none; border-radius:8px;
+                cursor:pointer; font-weight:bold;">
+
+            Enable Sound Alerts
+
+        </button>
+
+        <p id="soundStatus">Sound alerts are disabled</p>
+
+    </div>
+
     {% for alert in alerts %}
 
     <div class="alert-card">
 
         <h3>{{ alert.alert_type }}</h3>
 
-        <p>
-            Username: {{ alert.username }}
-        </p>
+        <p>Username: {{ alert.username }}</p>
 
-        <p>
-            Risk Level: {{ alert.risk_level }}
-        </p>
+        <p>Risk Level: {{ alert.risk_level }}</p>
 
-        <p>
-            Description: {{ alert.description }}
-        </p>
+        <p>Description: {{ alert.description }}</p>
 
-        <p>
-            Alert Time: {{ alert.alert_time }}
-        </p>
+        <p>Alert Time: {{ alert.alert_time }}</p>
 
     </div>
 
@@ -169,7 +162,11 @@
     <a href="{{ url_for('logout') }}">Logout</a>
 
 </div>
+
 <script>
+
+// LOGIN ACTIVITY CHART
+
 const ctx = document.getElementById('loginChart');
 
 new Chart(ctx, {
@@ -197,8 +194,9 @@ new Chart(ctx, {
         }
     }
 });
-</script>
-<script>
+
+// SECURITY RISK CHART
+
 const riskCtx = document.getElementById('riskChart');
 
 new Chart(riskCtx, {
@@ -228,6 +226,97 @@ new Chart(riskCtx, {
         maintainAspectRatio: false
     }
 });
+
+// SOUND ALERT SYSTEM
+
+let audioContext = null;
+let soundEnabled = false;
+
+let previousAlertCount = {{ alerts|length }};
+
+// Enable sound button
+
+document.getElementById("soundBtn").addEventListener("click", async function() {
+
+    try {
+
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+
+        soundEnabled = true;
+
+        playAlertSound();
+
+        document.getElementById("soundStatus").innerText =
+            "Sound alerts enabled successfully!";
+
+    } catch (error) {
+
+        document.getElementById("soundStatus").innerText =
+            "Sound error: " + error.message;
+
+    }
+
+});
+
+// Beep sound function
+
+function playAlertSound() {
+
+    if (!audioContext || !soundEnabled) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.frequency.value = 900;
+    gain.gain.value = 0.3;
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.5);
+
+}
+
+// Automatic new alert checking
+
+setInterval(async function() {
+
+    try {
+
+        const response = await fetch("/dashboard");
+
+        if (!response.ok) return;
+
+        const html = await response.text();
+
+        const parser = new DOMParser();
+
+        const doc = parser.parseFromString(html, "text/html");
+
+        const newAlertCount =
+            doc.querySelectorAll(".alert-card").length;
+
+        if (newAlertCount > previousAlertCount) {
+
+            playAlertSound();
+
+        }
+
+        previousAlertCount = newAlertCount;
+
+    } catch (error) {
+
+        console.log("Alert checking error:", error);
+
+    }
+
+}, 10000);
+
 </script>
 
 </body>

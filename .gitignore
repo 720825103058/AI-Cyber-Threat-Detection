@@ -6,8 +6,10 @@ venv312/
 
 .env
 
-database/*.db
+database/
 *.db
+*.sqlite
+*.sqlite3
 
 *.csv
 

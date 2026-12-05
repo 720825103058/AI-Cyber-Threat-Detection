@@ -1,100 +1,107 @@
-\# AI-Based Cyber Threat Detection \& Monitoring System
+# AI-Based Cyber Threat Detection & Monitoring System
 
+## 1. Project Overview
 
+An AI-powered cybersecurity monitoring system designed to detect suspicious activities, monitor unusual login behavior, and generate security alerts.
 
-\## Project Overview
+## 2. Abstract
 
-An AI-powered cybersecurity monitoring system that detects suspicious activities, monitors unusual login behavior, and generates security alerts.
+This project is a web-based cybersecurity application that monitors user login activities and identifies suspicious behavior. It uses Python, Flask, SQLite, and Machine Learning techniques to detect unusual activities, repeated failed login attempts, brute-force attacks, and unauthorized access.
 
+The system provides a security dashboard, sound notifications, daily security reports, and CSV report downloads.
 
+## 3. Problem Statement
 
-\## Features
+Traditional login systems may not effectively identify suspicious activities such as repeated failed login attempts, brute-force attacks, and unusual access patterns. A monitoring system is needed to detect potential threats and generate timely security alerts.
 
-\- User Registration and Login
+## 4. Objectives
 
-\- Secure Password Hashing
+- Develop secure user registration and login.
+- Monitor successful and failed login attempts.
+- Detect brute-force attacks and repeated failures.
+- Identify unusual activities using Machine Learning.
+- Generate security alerts.
+- Provide a security monitoring dashboard.
+- Generate daily reports and CSV downloads.
 
-\- Failed Login Monitoring
+## 5. Key Features
 
-\- Brute Force Attack Detection
+- User Registration and Login
+- Secure Password Hashing
+- Failed Login Monitoring
+- Brute Force Attack Detection
+- Excessive Request Detection
+- Unauthorized Access Detection
+- IP Address Logging
+- Machine Learning-Based Anomaly Detection
+- Security Dashboard with Charts
+- Automatic Sound Alerts
+- Daily Security Reports
+- CSV Report Download
 
-\- Excessive Request Detection
+## 6. Technologies Used
 
-\- Unauthorized Access Detection
+- Frontend: HTML, CSS, JavaScript
+- Backend: Python, Flask
+- Database: SQLite
+- Machine Learning: Scikit-learn, Isolation Forest
+- Data Processing: NumPy
+- Version Control: Git and GitHub
 
-\- IP Address Logging
+## 7. System Architecture
 
-\- Machine Learning-Based Anomaly Detection
+1. User Interface
+2. Authentication Module
+3. Activity Monitoring Module
+4. Threat Detection Module
+5. Machine Learning Module
+6. Security Alert Module
+7. SQLite Database
+8. Report Generation Module
 
-\- Security Dashboard with Charts
+## 8. Project Structure
 
-\- Daily Security Reports
+- `app.py` – Main application
+- `ml_model/` – Machine learning modules
+- `templates/` – HTML templates
+- `static/` – CSS and frontend files
+- `requirements.txt` – Project dependencies
 
-\- CSV Report Download
+## 9. How to Run
 
+1. Clone the repository.
+2. Open the project folder in VS Code.
+3. Install dependencies:
 
+```bash
+pip install -r requirements.txt
+```
 
-\## Technologies Used
+4. Run the application:
 
-\- Python
+```bash
+python app.py
+```
 
-\- Flask
+5. Open the browser and visit:
 
-\- SQLite
+`http://127.0.0.1:5000/`
 
-\- NumPy
+6. Register and log in to access the dashboard.
 
-\- Scikit-learn
+## 10. Future Enhancements
 
-\- HTML
+- Email notifications for critical alerts
+- Advanced Machine Learning models
+- Multi-factor authentication
+- IP reputation checking
+- Cloud-based deployment
+- Advanced security analytics
 
-\- CSS
+## 11. Conclusion
 
-\- JavaScript
+This project demonstrates how Artificial Intelligence and web technologies can be combined to monitor login activities and detect potential cybersecurity threats. The dashboard, alerts, and reports provide a simple way to monitor suspicious activities.
 
-\- Git and GitHub
-
-
-
-\## Project Structure
-
-\- `app.py` – Main application
-
-\- `ml\_model/` – Machine learning modules
-
-\- `templates/` – HTML templates
-
-\- `static/` – CSS files
-
-\- `requirements.txt` – Project dependencies
-
-
-
-\## How to Run
-
-1\. Clone the repository.
-
-2\. Install dependencies using `pip install -r requirements.txt`.
-
-3\. Run the application using `python app.py`.
-
-4\. Open the local URL shown in the terminal.
-
-
-
-\## Future Enhancements
-
-\- Real-time security notifications
-
-\- Email alerts
-
-\- Advanced threat classification
-
-\- Improved machine learning model
-
-
-
-\## Project Type
+## 12. Project Type
 
 Academic Mini Project – Cybersecurity and Artificial Intelligence
-

@@ -1,22 +1,38 @@
 
-
-
 import os
 import sqlite3
 import csv
 import io
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, Response
-
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 
 
+# ----------------------------------
+# APP SETTINGS AND IST TIME
+# ----------------------------------
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "local-development-key")
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def get_ist_time():
+    return datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def get_ist_cutoff(minutes):
+    return (
+        datetime.now(IST) - timedelta(minutes=minutes)
+    ).strftime("%Y-%m-%d %H:%M:%S")
+
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE_PATH = os.path.join(BASE_DIR, "database", "cyber_security.db")
 
@@ -40,51 +56,88 @@ def get_db_connection():
 def setup_database():
     connection = get_db_connection()
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            full_name TEXT,
-            username TEXT UNIQUE,
-            email TEXT,
-            phone TEXT,
-            password_hash TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                full_name TEXT,
+                username TEXT UNIQUE,
+                email TEXT,
+                phone TEXT,
+                password_hash TEXT,
+                created_at TIMESTAMP
+            )
+        """)
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS login_activity (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER,
-            username TEXT,
-            ip_address TEXT,
-            login_status TEXT,
-            login_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS login_activity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                username TEXT,
+                ip_address TEXT,
+                login_status TEXT,
+                login_time TIMESTAMP
+            )
+        """)
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS security_alerts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT,
-            alert_type TEXT,
-            risk_level TEXT,
-            description TEXT,
-            alert_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS security_alerts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT,
+                alert_type TEXT,
+                risk_level TEXT,
+                description TEXT,
+                alert_time TIMESTAMP
+            )
+        """)
 
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS request_activity (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            ip_address TEXT,
-            request_path TEXT,
-            request_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS request_activity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ip_address TEXT,
+                request_path TEXT,
+                request_time TIMESTAMP
+            )
+        """)
 
-    connection.commit()
-    connection.close()
+        # One-time conversion of old SQLite UTC timestamps to IST.
+        # This marker prevents timestamps from being converted twice.
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS timezone_migration (
+                migration_name TEXT PRIMARY KEY
+            )
+        """)
+
+        migrated = connection.execute("""
+            SELECT migration_name
+            FROM timezone_migration
+            WHERE migration_name = 'utc_to_ist_v1'
+        """).fetchone()
+
+        if migrated is None:
+            for table, column in [
+                ("users", "created_at"),
+                ("login_activity", "login_time"),
+                ("security_alerts", "alert_time"),
+                ("request_activity", "request_time")
+            ]:
+                connection.execute(
+                    f"""
+                    UPDATE {table}
+                    SET {column} = datetime({column}, '+5 hours', '+30 minutes')
+                    WHERE {column} IS NOT NULL
+                    """
+                )
+
+            connection.execute("""
+                INSERT INTO timezone_migration (migration_name)
+                VALUES ('utc_to_ist_v1')
+            """)
+
+        connection.commit()
+
+    finally:
+        connection.close()
 
 
 # ----------------------------------
@@ -95,24 +148,27 @@ def create_alert(username, alert_type, description, ip_address=None):
     connection = get_db_connection()
 
     try:
+        cutoff = get_ist_cutoff(10)
+
         existing_alert = connection.execute("""
             SELECT id FROM security_alerts
             WHERE username = ?
             AND alert_type = ?
-            AND datetime(alert_time) >= datetime('now', '-10 minutes')
+            AND alert_time >= ?
             LIMIT 1
-        """, (username, alert_type)).fetchone()
+        """, (username, alert_type, cutoff)).fetchone()
 
         if existing_alert is None:
             connection.execute("""
                 INSERT INTO security_alerts
-                (username, alert_type, risk_level, description)
-                VALUES (?, ?, ?, ?)
+                (username, alert_type, risk_level, description, alert_time)
+                VALUES (?, ?, ?, ?, ?)
             """, (
                 username,
                 alert_type,
                 "High",
-                description
+                description,
+                get_ist_time()
             ))
 
             connection.commit()
@@ -142,23 +198,28 @@ def monitor_requests():
         return
 
     ip_address = request.remote_addr or "Unknown"
-
     connection = get_db_connection()
 
     try:
         connection.execute("""
             INSERT INTO request_activity
-            (ip_address, request_path)
-            VALUES (?, ?)
-        """, (ip_address, request.path))
+            (ip_address, request_path, request_time)
+            VALUES (?, ?, ?)
+        """, (
+            ip_address,
+            request.path,
+            get_ist_time()
+        ))
 
         connection.commit()
+
+        cutoff = get_ist_cutoff(1)
 
         request_count = connection.execute("""
             SELECT COUNT(*) FROM request_activity
             WHERE ip_address = ?
-            AND datetime(request_time) >= datetime('now', '-1 minute')
-        """, (ip_address,)).fetchone()[0]
+            AND request_time >= ?
+        """, (ip_address, cutoff)).fetchone()[0]
 
     finally:
         connection.close()
@@ -206,20 +267,20 @@ def register():
             return redirect(url_for("register"))
 
         password_hash = generate_password_hash(password)
-
         connection = get_db_connection()
 
         try:
             connection.execute("""
                 INSERT INTO users
-                (full_name, username, email, phone, password_hash)
-                VALUES (?, ?, ?, ?, ?)
+                (full_name, username, email, phone, password_hash, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
             """, (
                 full_name,
                 username,
                 email,
                 phone,
-                password_hash
+                password_hash,
+                get_ist_time()
             ))
 
             connection.commit()
@@ -259,13 +320,14 @@ def login():
 
             connection.execute("""
                 INSERT INTO login_activity
-                (user_id, username, ip_address, login_status)
-                VALUES (?, ?, ?, ?)
+                (user_id, username, ip_address, login_status, login_time)
+                VALUES (?, ?, ?, ?, ?)
             """, (
                 user["id"],
                 username,
                 ip_address,
-                "Success"
+                "Success",
+                get_ist_time()
             ))
 
             connection.commit()
@@ -287,30 +349,33 @@ def login():
 
             connection.execute("""
                 INSERT INTO login_activity
-                (user_id, username, ip_address, login_status)
-                VALUES (?, ?, ?, ?)
+                (user_id, username, ip_address, login_status, login_time)
+                VALUES (?, ?, ?, ?, ?)
             """, (
                 user["id"] if user else None,
                 username,
                 ip_address,
-                "Failed"
+                "Failed",
+                get_ist_time()
             ))
 
             connection.commit()
+
+            cutoff = get_ist_cutoff(10)
 
             failed_user_attempts = connection.execute("""
                 SELECT COUNT(*) FROM login_activity
                 WHERE username = ?
                 AND login_status = 'Failed'
-                AND datetime(login_time) >= datetime('now', '-10 minutes')
-            """, (username,)).fetchone()[0]
+                AND login_time >= ?
+            """, (username, cutoff)).fetchone()[0]
 
             failed_ip_attempts = connection.execute("""
                 SELECT COUNT(*) FROM login_activity
                 WHERE ip_address = ?
                 AND login_status = 'Failed'
-                AND datetime(login_time) >= datetime('now', '-10 minutes')
-            """, (ip_address,)).fetchone()[0]
+                AND login_time >= ?
+            """, (ip_address, cutoff)).fetchone()[0]
 
             connection.close()
 
@@ -429,32 +494,34 @@ def daily_report():
     connection = get_db_connection()
 
     try:
+        today = datetime.now(IST).strftime("%Y-%m-%d")
+
         today_logins = connection.execute("""
             SELECT COUNT(*)
             FROM login_activity
-            WHERE date(login_time, 'localtime') = date('now', 'localtime')
-        """).fetchone()[0]
+            WHERE date(login_time) = ?
+        """, (today,)).fetchone()[0]
 
         today_success = connection.execute("""
             SELECT COUNT(*)
             FROM login_activity
             WHERE login_status = 'Success'
-            AND date(login_time, 'localtime') = date('now', 'localtime')
-        """).fetchone()[0]
+            AND date(login_time) = ?
+        """, (today,)).fetchone()[0]
 
         today_failed = connection.execute("""
             SELECT COUNT(*)
             FROM login_activity
             WHERE login_status = 'Failed'
-            AND date(login_time, 'localtime') = date('now', 'localtime')
-        """).fetchone()[0]
+            AND date(login_time) = ?
+        """, (today,)).fetchone()[0]
 
         today_alerts = connection.execute("""
             SELECT COUNT(*)
             FROM security_alerts
             WHERE risk_level = 'High'
-            AND date(alert_time, 'localtime') = date('now', 'localtime')
-        """).fetchone()[0]
+            AND date(alert_time) = ?
+        """, (today,)).fetchone()[0]
 
     finally:
         connection.close()
@@ -466,7 +533,9 @@ def daily_report():
         today_failed=today_failed,
         today_alerts=today_alerts
     )
-    # ----------------------------------
+
+
+# ----------------------------------
 # DOWNLOAD SECURITY REPORT
 # ----------------------------------
 
@@ -498,7 +567,7 @@ def download_report():
         "Alert Type",
         "Risk Level",
         "Description",
-        "Alert Time"
+        "Alert Time (IST)"
     ])
 
     for alert in report_data:
@@ -525,7 +594,6 @@ def download_report():
 # ----------------------------------
 
 @app.route("/logout")
-
 def logout():
 
     session.clear()
